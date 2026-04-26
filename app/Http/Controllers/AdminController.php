@@ -249,12 +249,13 @@ public function allComments()
 /**
  * Delete any comment (admin)
  */
+// Delete any comment (admin)
 public function deleteComment($id)
 {
     $comment = Comment::findOrFail($id);
     $comment->delete();
     
-    return response()->json(['message' => 'Comment deleted successfully']);
+    return response()->json(['message' => 'Comment deleted successfully.']);
 }
 
 /**

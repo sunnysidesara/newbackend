@@ -38,6 +38,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('/users/{id}',       [UserController::class, 'update']);
     Route::get('/users/{id}/posts', [UserController::class, 'posts']);
     Route::put('/users/{id}/password', [UserController::class, 'updatePassword']);
+    Route::delete('/users/{id}', [UserController::class, 'destroy']);
+
 
     // Messages
     Route::get('/conversations', [MessageController::class, 'conversations']);
