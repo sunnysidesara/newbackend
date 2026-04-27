@@ -140,7 +140,7 @@ class MessageController extends Controller
         return response()->json(['success' => true]);
     }
     
-    // Search users to start a conversation
+    // Search users to start a conversation - NAME ONLY (no email search)
     public function searchUsers(Request $request)
     {
         $query = $request->input('query');
@@ -150,10 +150,7 @@ class MessageController extends Controller
         }
         
         $users = User::where('id', '!=', $request->user()->id)
-            ->where(function($q) use ($query) {
-                $q->where('name', 'LIKE', "%{$query}%")
-                  ->orWhere('email', 'LIKE', "%{$query}%");
-            })
+            ->where('name', 'LIKE', "%{$query}%")  // ← NAME ONLY, removed email search
             ->limit(10)
             ->get(['id', 'name', 'email', 'role']);
         

@@ -78,6 +78,22 @@ class UserController extends Controller
         return response()->json(['message' => 'Password updated successfully.']);
     }
 
+    // POST /api/verify-password — verify user's password for account deletion
+    public function verifyPassword(Request $request)
+    {
+        $user = $request->user();
+        
+        $request->validate([
+            'password' => 'required|string',
+        ]);
+        
+        if (!Hash::check($request->password, $user->password)) {
+            return response()->json(['message' => 'Incorrect password'], 401);
+        }
+        
+        return response()->json(['message' => 'Password verified successfully']);
+    }
+
     // DELETE /api/users/{id} — delete own account
     public function destroy(Request $request, $id)
     {
@@ -87,15 +103,39 @@ class UserController extends Controller
             return response()->json(['message' => 'Unauthorized.'], 403);
         }
         
-        if ($user->is_admin && User::where('is_admin', true)->count() === 1) {
-            return response()->json(['message' => 'You are the only admin. Please assign another admin first.'], 422);
+        // 🔴 FIX: Prevent admin from deleting their account
+        if ($user->is_admin) {
+            $adminCount = User::where('is_admin', true)->count();
+            
+            if ($adminCount === 1) {
+                return response()->json([
+                    'message' => 'You are the only admin. Please assign another admin first before deleting your account.'
+                ], 422);
+            }
+            
+            // Prevent ANY admin from deleting themselves through settings
+            return response()->json([
+                'message' => 'Admin accounts cannot be deleted. Please contact another admin to remove your admin privileges first.'
+            ], 403);
         }
         
+        // Only non-admin users can delete themselves
+        // Delete user's posts
         Post::where('user_id', $user->id)->delete();
+        
+        // Delete user's comments
         Comment::where('user_id', $user->id)->delete();
+        
+        // Delete user's messages (both sent and received)
         Message::where('sender_id', $user->id)->orWhere('receiver_id', $user->id)->delete();
+        
+        // Delete user's conversations
         Conversation::where('user_one', $user->id)->orWhere('user_two', $user->id)->delete();
         
+        // Delete the user's tokens
+        $user->tokens()->delete();
+        
+        // Delete the user
         $user->delete();
         
         return response()->json(['message' => 'Account deleted successfully.']);

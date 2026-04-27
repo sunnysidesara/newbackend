@@ -62,6 +62,9 @@ class PostController extends Controller
         ]);
 
         $post->update($request->only(['title', 'body', 'status']));
+        
+        // ✅ FIX: Load user data before returning
+        $post->load('user:id,name,role');
 
         return response()->json(['post' => $post]);
     }
